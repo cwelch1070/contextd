@@ -12,12 +12,12 @@ import (
 
 // Ollama Request Structure
 type RequestBody struct {
-	Model string `json:"model"`
+	Model    string           `json:"model"`
 	Messages []MessageDetails `json:"messages"`
 }
 
 type MessageDetails struct {
-	Role string `json:"role"`
+	Role    string `json:"role"`
 	Content string `json:"content"`
 }
 
@@ -36,16 +36,30 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	contextData, err := os.ReadFile(os.Getenv("SYSTEM_CONTEXT_FILE"))
+	souldPrompt, err := os.ReadFile(os.Getenv("SOUL_PROMPT"))
 	if err != nil {
-		msg := fmt.Sprintf("Failed to read context from file: %s", err.Error())
+		msg := fmt.Sprintf("Failed to read soul.md: %s", err.Error())
 		http.Error(w, msg, http.StatusInternalServerError)
 	}
 
-	chatRequest.Messages = append([]MessageDetails {
+	behaviorPrompt, err := os.ReadFile(os.Getenv("BEHAVIOR_PROMPT"))
+	if err != nil {
+		msg := fmt.Sprintf("Failed to read bahavior.md: %s", err.Error())
+		http.Error(w, msg, http.StatusInternalServerError)
+	}
+
+	relationshipPrompt, err := os.ReadFile(os.Getenv("RELATIONSHIP_PROMPT"))
+	if err != nil {
+		msg := fmt.Sprintf("Failed to read relationship.md: %s", err.Error())
+		http.Error(w, msg, http.StatusInternalServerError)
+	}
+
+	prompt := string(souldPrompt) + string(behaviorPrompt) + string(relationshipPrompt)
+
+	chatRequest.Messages = append([]MessageDetails{
 		{
-			Role: "system",
-			Content: string(contextData),
+			Role:    "system",
+			Content: prompt,
 		},
 	}, chatRequest.Messages...)
 
